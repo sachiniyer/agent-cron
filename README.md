@@ -66,6 +66,7 @@ agent-cron start
 --mode isolated     # Fresh Claude instance (default)
 --timeout 300       # Max execution time in seconds
 --delete-after      # Remove job after successful run
+--until-complete    # Run until agent outputs [TASK_COMPLETE]
 --timezone America/Los_Angeles  # For cron expressions
 ```
 
@@ -94,3 +95,20 @@ agent-cron add \
 - TODO comments added
 - Test coverage gaps"
 ```
+
+## Example: Self-Completing Task
+
+Jobs with `--until-complete` run on schedule until the agent outputs `[TASK_COMPLETE]`:
+
+```bash
+agent-cron add \
+  --name "Migration Monitor" \
+  --every 30m \
+  --until-complete \
+  --project ~/projects/myapp \
+  --prompt "Check the database migration status.
+If migration is complete and all tests pass, output [TASK_COMPLETE].
+Otherwise, report current progress."
+```
+
+The job will keep running every 30 minutes until Claude determines the task is done and outputs the completion marker.

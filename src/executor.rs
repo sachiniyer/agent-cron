@@ -14,14 +14,18 @@ use crate::context::build_context;
 use crate::job::{ExecutionMode, Job};
 use crate::keys;
 
+/// Marker that agent outputs to signal task completion
+pub const TASK_COMPLETE_MARKER: &str = "[TASK_COMPLETE]";
+
 /// Result of a job execution
 #[derive(Debug)]
 pub struct ExecutionResult {
     pub success: bool,
-    #[allow(dead_code)]
     pub output: String,
     pub log_path: PathBuf,
     pub duration_secs: f64,
+    /// True if agent signaled task completion
+    pub task_complete: bool,
 }
 
 /// Execute a job and return the result
@@ -170,14 +174,22 @@ pub async fn execute_job(job: &Job, config: &Config) -> Result<ExecutionResult> 
     };
 
     let duration = start_time.elapsed();
+
+    // Check if agent signaled task completion
+    let task_complete = output.contains(TASK_COMPLETE_MARKER);
+
     writeln!(log_file, "\n--- End ---")?;
     writeln!(log_file, "Completed: {}", Utc::now())?;
     writeln!(log_file, "Duration: {:.2}s", duration.as_secs_f64())?;
     writeln!(log_file, "Success: {}", success)?;
+    if task_complete {
+        writeln!(log_file, "Task Complete: agent signaled completion")?;
+    }
 
     info!(
         job_id = %job.id,
         success,
+        task_complete,
         duration_secs = duration.as_secs_f64(),
         "Job execution completed"
     );
@@ -187,5 +199,6 @@ pub async fn execute_job(job: &Job, config: &Config) -> Result<ExecutionResult> 
         output,
         log_path,
         duration_secs: duration.as_secs_f64(),
+        task_complete,
     })
 }

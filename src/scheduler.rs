@@ -131,6 +131,7 @@ mod tests {
             timeout: None,
             enabled: true,
             delete_after_run: false,
+            until_complete: false,
             last_run: None,
             next_run: None,
         };
@@ -156,6 +157,7 @@ mod tests {
             timeout: None,
             enabled: true,
             delete_after_run: false,
+            until_complete: false,
             last_run: None,
             next_run: None,
         };
@@ -183,6 +185,7 @@ mod tests {
             timeout: None,
             enabled: true,
             delete_after_run: false,
+            until_complete: false,
             last_run: None,
             next_run: None,
         };
@@ -206,6 +209,7 @@ mod tests {
             timeout: None,
             enabled: true,
             delete_after_run: false,
+            until_complete: false,
             last_run: None,
             next_run: None,
         };

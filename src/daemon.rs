@@ -190,9 +190,13 @@ async fn check_and_run_jobs(config: &Config) -> Result<()> {
                     // Update last_run
                     job.last_run = Some(Utc::now());
 
-                    // Check if job should be deleted
+                    // Check if job should be deleted or disabled
                     if job.delete_after_run && result.success {
                         jobs_to_remove.push(job.id.clone());
+                    } else if job.until_complete && result.task_complete {
+                        // Agent signaled task completion - disable the job
+                        info!(job_id = %job.id, "Agent signaled task complete, disabling job");
+                        job.enabled = false;
                     } else {
                         // Calculate next run time
                         if let Err(e) = update_next_run(job, config) {

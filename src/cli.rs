@@ -7,11 +7,15 @@ use std::path::PathBuf;
 #[command(version)]
 pub struct Cli {
     #[command(subcommand)]
-    pub command: Commands,
+    pub command: Option<Commands>,
 
     /// Verbose output
     #[arg(short, long, global = true)]
     pub verbose: bool,
+
+    /// Start a fresh session instead of resuming (for default chat)
+    #[arg(long)]
+    pub new: bool,
 }
 
 #[derive(Subcommand)]
@@ -61,6 +65,10 @@ pub enum Commands {
         /// Delete job after successful run
         #[arg(long)]
         delete_after: bool,
+
+        /// Run until agent outputs [TASK_COMPLETE] to signal it's done
+        #[arg(long)]
+        until_complete: bool,
     },
 
     /// List all jobs

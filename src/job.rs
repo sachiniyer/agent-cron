@@ -72,6 +72,10 @@ pub struct Job {
     #[serde(default)]
     pub delete_after_run: bool,
 
+    /// Allow agent to self-terminate by outputting [TASK_COMPLETE]
+    #[serde(default)]
+    pub until_complete: bool,
+
     /// Last run timestamp
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_run: Option<DateTime<Utc>>,
@@ -99,6 +103,7 @@ impl Job {
             timeout: None,
             enabled: true,
             delete_after_run: false,
+            until_complete: false,
             last_run: None,
             next_run: None,
         }
@@ -131,6 +136,12 @@ impl Job {
     /// Mark as delete after run
     pub fn with_delete_after_run(mut self) -> Self {
         self.delete_after_run = true;
+        self
+    }
+
+    /// Enable self-termination when agent outputs [TASK_COMPLETE]
+    pub fn with_until_complete(mut self) -> Self {
+        self.until_complete = true;
         self
     }
 }

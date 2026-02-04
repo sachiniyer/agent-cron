@@ -42,16 +42,37 @@ pub fn build_context(project_path: Option<&Path>, user_prompt: &str) -> Result<S
         }
     }
 
-    // Only add separator if there's context above
-    if !context.is_empty() {
-        context.push_str("---\n");
-        context.push_str(&format!("Task: {}", user_prompt));
-    } else {
-        context.push_str(user_prompt);
-    }
+    // Add scheduling instructions
+    context.push_str(SCHEDULING_INSTRUCTIONS);
+    context.push_str("\n\n");
+
+    // Add the task
+    context.push_str("---\n");
+    context.push_str(&format!("Task: {}", user_prompt));
 
     Ok(context)
 }
+
+/// Instructions for Claude on how to schedule follow-up tasks
+const SCHEDULING_INSTRUCTIONS: &str = r#"## Self-Scheduling
+
+You can schedule follow-up tasks for yourself using `agent-cron`:
+
+```bash
+# Check on something later
+agent-cron add --name "Task Name" --at 30m --prompt "Your instructions"
+
+# Monitor until done (output [TASK_COMPLETE] to stop)
+agent-cron add --name "Monitor" --every 15m --until-complete --prompt "Check X. Output [TASK_COMPLETE] when done."
+
+# List/cancel tasks
+agent-cron list
+agent-cron remove <task-id>
+```
+
+Options: `--at 30m`, `--every 1h`, `--cron "0 9 * * *"`, `--until-complete`, `--project <path>`
+
+If this task should stop recurring, output [TASK_COMPLETE] in your response."#;
 
 /// Get git status for a project
 fn get_git_status(project: &Path) -> Result<String> {
@@ -88,8 +109,16 @@ mod tests {
     #[test]
     fn test_build_context_no_project() {
         let context = build_context(None, "Hello world").unwrap();
-        // When there's no project context, just the prompt is returned
-        assert_eq!(context, "Hello world");
+        // Should contain scheduling instructions and the task
+        assert!(context.contains("Self-Scheduling"));
+        assert!(context.contains("Task: Hello world"));
         assert!(!context.contains("working directory"));
+    }
+
+    #[test]
+    fn test_build_context_includes_scheduling() {
+        let context = build_context(None, "Test").unwrap();
+        assert!(context.contains("agent-cron add"));
+        assert!(context.contains("[TASK_COMPLETE]"));
     }
 }

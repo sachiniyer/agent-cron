@@ -38,7 +38,13 @@ async fn main() -> Result<()> {
 
     let config = Config::load()?;
 
-    match cli.command {
+    // Default to chat if no command provided
+    let command = cli.command.unwrap_or(Commands::Chat {
+        new: cli.new,
+        project: None,
+    });
+
+    match command {
         Commands::Add {
             name,
             cron,
@@ -51,10 +57,11 @@ async fn main() -> Result<()> {
             timeout,
             timezone,
             delete_after,
+            until_complete,
         } => {
             cmd_add(
                 name, cron, every, at, project, mode, session_id, prompt,
-                timeout, timezone, delete_after, &config,
+                timeout, timezone, delete_after, until_complete, &config,
             ).await
         }
 
@@ -143,6 +150,7 @@ async fn cmd_add(
     timeout: Option<u64>,
     timezone: Option<String>,
     delete_after: bool,
+    until_complete: bool,
     config: &Config,
 ) -> Result<()> {
     // Parse schedule
@@ -215,6 +223,10 @@ async fn cmd_add(
 
     if delete_after {
         job = job.with_delete_after_run();
+    }
+
+    if until_complete {
+        job = job.with_until_complete();
     }
 
     // Calculate initial next_run
@@ -334,13 +346,21 @@ async fn cmd_run(job_id: &str, force: bool, config: &Config) -> Result<()> {
     } else {
         println!("Job failed after {:.2}s", result.duration_secs);
     }
+    if result.task_complete {
+        println!("Agent signaled: [TASK_COMPLETE]");
+    }
     println!("Log: {}", result.log_path.display());
 
-    // Update last_run
+    // Update last_run and handle task completion
     let mut store = JobStore::load()?;
     if let Some(job) = store.get_mut(job_id) {
         job.last_run = Some(Utc::now());
-        update_next_run(job, config)?;
+        if job.until_complete && result.task_complete {
+            println!("Disabling job (agent signaled completion)");
+            job.enabled = false;
+        } else {
+            update_next_run(job, config)?;
+        }
     }
     store.save()?;
 
@@ -545,6 +565,11 @@ async fn cmd_show(job_id: &str) -> Result<()> {
     if job.delete_after_run {
         println!();
         println!("(Will be deleted after successful run)");
+    }
+
+    if job.until_complete {
+        println!();
+        println!("(Will disable when agent outputs [TASK_COMPLETE])");
     }
 
     Ok(())

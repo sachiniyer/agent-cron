@@ -1,28 +1,14 @@
 [Unit]
 Description=Agent Cron - Claude Code Scheduler
-Documentation=https://github.com/siyer/agent-cron
 After=network.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/agent-cron start --foreground
-ExecStop=/usr/local/bin/agent-cron stop
+ExecStart=%h/bin/agent-cron start --foreground
+ExecStop=%h/bin/agent-cron stop
 Restart=on-failure
 RestartSec=5
-
-# Run as the user who installed it
-User=%i
-Group=%i
-
-# Environment
 Environment=RUST_LOG=info
-
-# Security hardening
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=read-only
-ReadWritePaths=%h/.agent-cron
-PrivateTmp=true
 
 [Install]
 WantedBy=default.target
