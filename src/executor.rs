@@ -21,6 +21,7 @@ pub const TASK_COMPLETE_MARKER: &str = "[TASK_COMPLETE]";
 #[derive(Debug)]
 pub struct ExecutionResult {
     pub success: bool,
+    #[allow(dead_code)]
     pub output: String,
     pub log_path: PathBuf,
     pub duration_secs: f64,
@@ -93,7 +94,8 @@ pub async fn execute_job(job: &Job, config: &Config) -> Result<ExecutionResult> 
     cmd.stderr(Stdio::piped());
 
     // Spawn the process
-    let mut child = cmd.spawn()
+    let mut child = cmd
+        .spawn()
         .with_context(|| format!("Failed to spawn claude at {}", config.claude_path))?;
 
     let stdout = child.stdout.take().expect("stdout should be captured");
@@ -143,7 +145,8 @@ pub async fn execute_job(job: &Job, config: &Config) -> Result<ExecutionResult> 
             }
         }
         Ok::<_, anyhow::Error>(())
-    }).await;
+    })
+    .await;
 
     let success = match read_result {
         Ok(Ok(())) => {
@@ -166,7 +169,11 @@ pub async fn execute_job(job: &Job, config: &Config) -> Result<ExecutionResult> 
         Err(_) => {
             // Timeout
             warn!(job_id = %job.id, timeout_secs, "Job timed out");
-            writeln!(log_file, "\n[Timeout] Job exceeded {} seconds", timeout_secs)?;
+            writeln!(
+                log_file,
+                "\n[Timeout] Job exceeded {} seconds",
+                timeout_secs
+            )?;
             // Kill the process
             let _ = child.kill().await;
             false

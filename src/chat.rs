@@ -10,7 +10,9 @@ use crate::util::sanitize_path;
 fn session_file(project: &Path) -> Result<PathBuf> {
     let data_dir = Config::data_dir()?;
     let sanitized = sanitize_path(project);
-    Ok(data_dir.join("sessions").join(format!("{}.session", sanitized)))
+    Ok(data_dir
+        .join("sessions")
+        .join(format!("{}.session", sanitized)))
 }
 
 /// Get the stored session ID for a project
@@ -69,7 +71,8 @@ pub fn start_chat(project: &Path, new_session: bool, config: &Config) -> Result<
     }
 
     // Run claude interactively
-    let status = cmd.status()
+    let status = cmd
+        .status()
         .with_context(|| format!("Failed to run claude at {}", config.claude_path))?;
 
     if !status.success() {

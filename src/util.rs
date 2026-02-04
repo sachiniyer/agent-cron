@@ -23,15 +23,7 @@ pub fn claude_project_dir(project_path: &Path) -> Option<std::path::PathBuf> {
 pub fn generate_id(name: &str) -> String {
     name.to_lowercase()
         .chars()
-        .map(|c| {
-            if c.is_alphanumeric() {
-                c
-            } else if c.is_whitespace() || c == '-' || c == '_' {
-                '-'
-            } else {
-                '-'
-            }
-        })
+        .map(|c| if c.is_alphanumeric() { c } else { '-' })
         .collect::<String>()
         .split('-')
         .filter(|s| !s.is_empty())
@@ -46,8 +38,8 @@ pub fn parse_duration(s: &str) -> Option<u64> {
         return None;
     }
 
-    let (num_str, unit) = if s.ends_with("ms") {
-        (&s[..s.len() - 2], "ms")
+    let (num_str, unit) = if let Some(stripped) = s.strip_suffix("ms") {
+        (stripped, "ms")
     } else if let Some(pos) = s.chars().position(|c| c.is_alphabetic()) {
         (&s[..pos], &s[pos..])
     } else {

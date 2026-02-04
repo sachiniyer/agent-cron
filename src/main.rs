@@ -30,8 +30,12 @@ async fn main() -> Result<()> {
     let cli = Cli::parse();
 
     // Set up logging
-    let log_level = if cli.verbose { Level::DEBUG } else { Level::INFO };
-    let _subscriber = FmtSubscriber::builder()
+    let log_level = if cli.verbose {
+        Level::DEBUG
+    } else {
+        Level::INFO
+    };
+    FmtSubscriber::builder()
         .with_max_level(log_level)
         .with_target(false)
         .init();
@@ -60,54 +64,47 @@ async fn main() -> Result<()> {
             until_complete,
         } => {
             cmd_add(
-                name, cron, every, at, project, mode, session_id, prompt,
-                timeout, timezone, delete_after, until_complete, &config,
-            ).await
+                name,
+                cron,
+                every,
+                at,
+                project,
+                mode,
+                session_id,
+                prompt,
+                timeout,
+                timezone,
+                delete_after,
+                until_complete,
+                &config,
+            )
+            .await
         }
 
-        Commands::List { project, enabled_only } => {
-            cmd_list(project, enabled_only).await
-        }
+        Commands::List {
+            project,
+            enabled_only,
+        } => cmd_list(project, enabled_only).await,
 
-        Commands::Runs { job_id, limit } => {
-            cmd_runs(&job_id, limit).await
-        }
+        Commands::Runs { job_id, limit } => cmd_runs(&job_id, limit).await,
 
-        Commands::Run { job_id, force } => {
-            cmd_run(&job_id, force, &config).await
-        }
+        Commands::Run { job_id, force } => cmd_run(&job_id, force, &config).await,
 
-        Commands::Enable { job_id } => {
-            cmd_enable(&job_id).await
-        }
+        Commands::Enable { job_id } => cmd_enable(&job_id).await,
 
-        Commands::Disable { job_id } => {
-            cmd_disable(&job_id).await
-        }
+        Commands::Disable { job_id } => cmd_disable(&job_id).await,
 
-        Commands::Remove { job_id } => {
-            cmd_remove(&job_id).await
-        }
+        Commands::Remove { job_id } => cmd_remove(&job_id).await,
 
-        Commands::Start { foreground } => {
-            cmd_start(foreground, config).await
-        }
+        Commands::Start { foreground } => cmd_start(foreground, config).await,
 
-        Commands::Stop => {
-            cmd_stop().await
-        }
+        Commands::Stop => cmd_stop().await,
 
-        Commands::Status => {
-            cmd_status(&config).await
-        }
+        Commands::Status => cmd_status(&config).await,
 
-        Commands::Chat { new, project } => {
-            cmd_chat(new, project, &config).await
-        }
+        Commands::Chat { new, project } => cmd_chat(new, project, &config).await,
 
-        Commands::Show { job_id } => {
-            cmd_show(&job_id).await
-        }
+        Commands::Show { job_id } => cmd_show(&job_id).await,
 
         Commands::Edit {
             job_id,
@@ -121,23 +118,23 @@ async fn main() -> Result<()> {
         } => {
             cmd_edit(
                 &job_id, name, cron, every, prompt, timeout, mode, session_id, &config,
-            ).await
+            )
+            .await
         }
 
-        Commands::AddAnthropicKey { key, from_infisical, infisical_path } => {
-            cmd_add_anthropic_key(key, from_infisical, &infisical_path).await
-        }
+        Commands::AddAnthropicKey {
+            key,
+            from_infisical,
+            infisical_path,
+        } => cmd_add_anthropic_key(key, from_infisical, &infisical_path).await,
 
-        Commands::ShowKey => {
-            cmd_show_key().await
-        }
+        Commands::ShowKey => cmd_show_key().await,
 
-        Commands::RemoveKey => {
-            cmd_remove_key().await
-        }
+        Commands::RemoveKey => cmd_remove_key().await,
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn cmd_add(
     name: String,
     cron: Option<String>,
@@ -160,15 +157,15 @@ async fn cmd_add(
             timezone,
         }
     } else if let Some(every_str) = every {
-        let ms = util::parse_duration(&every_str)
-            .context("Invalid duration format for --every")?;
+        let ms = util::parse_duration(&every_str).context("Invalid duration format for --every")?;
         Schedule::Every { every: ms }
     } else if let Some(at_str) = at {
         // Try parsing as relative time first, then as absolute
         let at_time = if let Some(time) = util::parse_relative_time(&at_str) {
             time
         } else {
-            at_str.parse::<DateTime<Utc>>()
+            at_str
+                .parse::<DateTime<Utc>>()
                 .with_context(|| format!("Invalid time format for --at: {}", at_str))?
         };
         Schedule::At { at: at_time }
@@ -270,12 +267,16 @@ async fn cmd_list(project: Option<PathBuf>, enabled_only: bool) -> Result<()> {
         return Ok(());
     }
 
-    println!("{:<20} {:<30} {:<10} {:<25}", "ID", "NAME", "STATUS", "NEXT RUN");
+    println!(
+        "{:<20} {:<30} {:<10} {:<25}",
+        "ID", "NAME", "STATUS", "NEXT RUN"
+    );
     println!("{}", "-".repeat(85));
 
     for job in jobs {
         let status = if job.enabled { "enabled" } else { "disabled" };
-        let next_run = job.next_run
+        let next_run = job
+            .next_run
             .map(|t| t.to_string())
             .unwrap_or_else(|| "-".to_string());
 
@@ -301,7 +302,12 @@ async fn cmd_runs(job_id: &str, limit: usize) -> Result<()> {
 
     let mut entries: Vec<_> = fs::read_dir(&runs_dir)?
         .filter_map(|e| e.ok())
-        .filter(|e| e.path().extension().map(|ext| ext == "log").unwrap_or(false))
+        .filter(|e| {
+            e.path()
+                .extension()
+                .map(|ext| ext == "log")
+                .unwrap_or(false)
+        })
         .collect();
 
     entries.sort_by_key(|e| std::cmp::Reverse(e.path()));
@@ -317,7 +323,8 @@ async fn cmd_runs(job_id: &str, limit: usize) -> Result<()> {
 
     for entry in entries {
         let path = entry.path();
-        let filename = path.file_stem()
+        let filename = path
+            .file_stem()
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_default();
 
@@ -330,7 +337,8 @@ async fn cmd_runs(job_id: &str, limit: usize) -> Result<()> {
 
 async fn cmd_run(job_id: &str, force: bool, config: &Config) -> Result<()> {
     let store = JobStore::load()?;
-    let job = store.get(job_id)
+    let job = store
+        .get(job_id)
         .with_context(|| format!("Job '{}' not found", job_id))?;
 
     if !job.enabled && !force {
@@ -369,7 +377,8 @@ async fn cmd_run(job_id: &str, force: bool, config: &Config) -> Result<()> {
 
 async fn cmd_enable(job_id: &str) -> Result<()> {
     let mut store = JobStore::load()?;
-    let job = store.get_mut(job_id)
+    let job = store
+        .get_mut(job_id)
         .with_context(|| format!("Job '{}' not found", job_id))?;
 
     job.enabled = true;
@@ -381,7 +390,8 @@ async fn cmd_enable(job_id: &str) -> Result<()> {
 
 async fn cmd_disable(job_id: &str) -> Result<()> {
     let mut store = JobStore::load()?;
-    let job = store.get_mut(job_id)
+    let job = store
+        .get_mut(job_id)
         .with_context(|| format!("Job '{}' not found", job_id))?;
 
     job.enabled = false;
@@ -437,7 +447,10 @@ async fn cmd_start(foreground: bool, config: Config) -> Result<()> {
                 }
             }
             Err(e) => {
-                anyhow::bail!("Failed to start daemon: {}. Try running with --foreground", e);
+                anyhow::bail!(
+                    "Failed to start daemon: {}. Try running with --foreground",
+                    e
+                );
             }
         }
     }
@@ -473,7 +486,9 @@ async fn cmd_status(_config: &Config) -> Result<()> {
     println!();
 
     // Next scheduled runs
-    let mut upcoming: Vec<_> = store.jobs.iter()
+    let mut upcoming: Vec<_> = store
+        .jobs
+        .iter()
         .filter(|j| j.enabled && j.next_run.is_some())
         .collect();
     upcoming.sort_by_key(|j| j.next_run);
@@ -485,7 +500,12 @@ async fn cmd_status(_config: &Config) -> Result<()> {
             if let Some(next) = job.next_run {
                 let duration = next - Utc::now();
                 let in_str = format_duration(duration);
-                println!("  {} - {} (in {})", job.name, next.format("%Y-%m-%d %H:%M"), in_str);
+                println!(
+                    "  {} - {} (in {})",
+                    job.name,
+                    next.format("%Y-%m-%d %H:%M"),
+                    in_str
+                );
             }
         }
     }
@@ -509,12 +529,16 @@ async fn cmd_chat(new: bool, project: Option<PathBuf>, config: &Config) -> Resul
 
 async fn cmd_show(job_id: &str) -> Result<()> {
     let store = JobStore::load()?;
-    let job = store.get(job_id)
+    let job = store
+        .get(job_id)
         .with_context(|| format!("Job '{}' not found", job_id))?;
 
     println!("Job: {}", job.name);
     println!("ID: {}", job.id);
-    println!("Status: {}", if job.enabled { "enabled" } else { "disabled" });
+    println!(
+        "Status: {}",
+        if job.enabled { "enabled" } else { "disabled" }
+    );
     println!("Mode: {:?}", job.mode);
 
     if let Some(ref project) = job.project {
@@ -575,6 +599,7 @@ async fn cmd_show(job_id: &str) -> Result<()> {
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn cmd_edit(
     job_id: &str,
     name: Option<String>,
@@ -587,7 +612,8 @@ async fn cmd_edit(
     config: &Config,
 ) -> Result<()> {
     let mut store = JobStore::load()?;
-    let job = store.get_mut(job_id)
+    let job = store
+        .get_mut(job_id)
         .with_context(|| format!("Job '{}' not found", job_id))?;
 
     if let Some(n) = name {
@@ -600,8 +626,7 @@ async fn cmd_edit(
             timezone: None,
         };
     } else if let Some(every_str) = every {
-        let ms = util::parse_duration(&every_str)
-            .context("Invalid duration format for --every")?;
+        let ms = util::parse_duration(&every_str).context("Invalid duration format for --every")?;
         job.schedule = Schedule::Every { every: ms };
     }
 

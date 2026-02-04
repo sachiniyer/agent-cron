@@ -24,13 +24,9 @@ pub enum Schedule {
         timezone: Option<String>,
     },
     /// Run every N milliseconds
-    Every {
-        every: u64,
-    },
+    Every { every: u64 },
     /// Run at a specific time (one-shot)
-    At {
-        at: DateTime<Utc>,
-    },
+    At { at: DateTime<Utc> },
 }
 
 /// A scheduled job definition

@@ -56,8 +56,8 @@ impl Config {
         if config_path.exists() {
             let content = std::fs::read_to_string(&config_path)
                 .with_context(|| format!("Failed to read config from {:?}", config_path))?;
-            let config: Config = serde_yaml::from_str(&content)
-                .with_context(|| "Failed to parse config.yaml")?;
+            let config: Config =
+                serde_yaml::from_str(&content).with_context(|| "Failed to parse config.yaml")?;
             Ok(config)
         } else {
             Ok(Config::default())

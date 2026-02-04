@@ -12,17 +12,20 @@ pub fn next_run_time(job: &Job, config: &Config) -> Result<Option<DateTime<Utc>>
     match &job.schedule {
         Schedule::Cron { cron, timezone } => {
             let tz_str = timezone.as_deref().unwrap_or(&config.default_timezone);
-            let tz: Tz = tz_str.parse()
+            let tz: Tz = tz_str
+                .parse()
                 .with_context(|| format!("Invalid timezone: {}", tz_str))?;
 
-            let cron_expr = Cron::new(cron).parse()
+            let cron_expr = Cron::new(cron)
+                .parse()
                 .map_err(|e| anyhow::anyhow!("Invalid cron expression '{}': {}", cron, e))?;
 
             // Get current time in the specified timezone
             let now_local = Utc::now().with_timezone(&tz);
 
             // Find next occurrence
-            let next_local = cron_expr.find_next_occurrence(&now_local, false)
+            let next_local = cron_expr
+                .find_next_occurrence(&now_local, false)
                 .map_err(|e| anyhow::anyhow!("Failed to find next occurrence: {}", e))?;
 
             Ok(Some(next_local.with_timezone(&Utc)))
@@ -87,7 +90,8 @@ pub fn update_next_run(job: &mut Job, config: &Config) -> Result<()> {
 
 /// Get all jobs sorted by next run time
 pub fn jobs_by_next_run(jobs: &[Job]) -> Vec<&Job> {
-    let mut sorted: Vec<_> = jobs.iter()
+    let mut sorted: Vec<_> = jobs
+        .iter()
         .filter(|j| j.enabled && j.next_run.is_some())
         .collect();
     sorted.sort_by_key(|j| j.next_run);

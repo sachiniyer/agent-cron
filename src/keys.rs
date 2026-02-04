@@ -62,7 +62,7 @@ pub fn mask_key(key: &str) -> String {
     if key.len() <= 14 {
         return "*".repeat(key.len());
     }
-    format!("{}...{}", &key[..10], &key[key.len()-4..])
+    format!("{}...{}", &key[..10], &key[key.len() - 4..])
 }
 
 /// Fetch API key from Infisical
@@ -70,17 +70,20 @@ pub fn fetch_from_infisical(path: &str) -> Result<String> {
     // Get environment variables for Infisical
     let project_id = std::env::var("INFISICAL_PROJECT_ID")
         .context("INFISICAL_PROJECT_ID environment variable not set")?;
-    let env = std::env::var("INFISICAL_ENVIRONMENT")
-        .unwrap_or_else(|_| "dev".to_string());
+    let env = std::env::var("INFISICAL_ENVIRONMENT").unwrap_or_else(|_| "dev".to_string());
 
     // Run infisical command
     let output = Command::new("infisical")
         .args([
             "secrets",
-            "--projectId", &project_id,
-            "--env", &env,
-            "--path", path,
-            "-o", "json",
+            "--projectId",
+            &project_id,
+            "--env",
+            &env,
+            "--path",
+            path,
+            "-o",
+            "json",
         ])
         .output()
         .context("Failed to run infisical command")?;
@@ -92,8 +95,8 @@ pub fn fetch_from_infisical(path: &str) -> Result<String> {
 
     // Parse JSON output
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let secrets: serde_json::Value = serde_json::from_str(&stdout)
-        .context("Failed to parse Infisical output")?;
+    let secrets: serde_json::Value =
+        serde_json::from_str(&stdout).context("Failed to parse Infisical output")?;
 
     // Find ANTHROPIC_API_KEY
     if let Some(arr) = secrets.as_array() {

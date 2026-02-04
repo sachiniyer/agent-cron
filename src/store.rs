@@ -24,8 +24,8 @@ impl JobStore {
         if path.exists() {
             let content = fs::read_to_string(path)
                 .with_context(|| format!("Failed to read jobs from {:?}", path))?;
-            let store: JobStore = serde_json::from_str(&content)
-                .with_context(|| "Failed to parse jobs.json")?;
+            let store: JobStore =
+                serde_json::from_str(&content).with_context(|| "Failed to parse jobs.json")?;
             Ok(store)
         } else {
             Ok(JobStore::default())
@@ -59,7 +59,10 @@ impl JobStore {
 
     /// Remove a job by ID
     pub fn remove(&mut self, id: &str) -> Result<Job> {
-        let pos = self.jobs.iter().position(|j| j.id == id)
+        let pos = self
+            .jobs
+            .iter()
+            .position(|j| j.id == id)
             .with_context(|| format!("Job '{}' not found", id))?;
         Ok(self.jobs.remove(pos))
     }
@@ -82,7 +85,8 @@ impl JobStore {
 
     /// Get jobs for a specific project
     pub fn jobs_for_project(&self, project: &Path) -> Vec<&Job> {
-        self.jobs.iter()
+        self.jobs
+            .iter()
             .filter(|j| j.project.as_ref().map(|p| p == project).unwrap_or(false))
             .collect()
     }
