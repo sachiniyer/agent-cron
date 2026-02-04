@@ -1,0 +1,14 @@
+# Agent Cron Configuration
+# Copy this file to ~/.agent-cron/config.yaml
+
+# Path to the Claude CLI executable
+claude_path: "claude"
+
+# Default timeout for job execution in seconds
+default_timeout: 300
+
+# Default timezone for cron expressions
+default_timezone: "America/Los_Angeles"
+
+# Log level (trace, debug, info, warn, error)
+log_level: "info"
